@@ -1,6 +1,7 @@
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.networknt.schema.output.OutputUnit;
@@ -65,6 +66,9 @@ class BowtieJsonSchemaValidatorTest {
     assertEquals("#/x-a~1b~0c%25d",
                  BowtieJsonSchemaValidator.appendKeywordLocation(
                      "#", "x-a/b~c%d"));
+    assertThrows(IllegalArgumentException.class,
+                 () -> BowtieJsonSchemaValidator.appendKeywordLocation(
+                     "https://example.com/schema#anchor", "title"));
   }
 
   @Test
@@ -186,29 +190,31 @@ class BowtieJsonSchemaValidatorTest {
     assertEquals(1, annResp.get("seq").asInt());
     JsonNode result0 = annResp.get("results").get(0);
     assertTrue(result0.get("valid").asBoolean());
-    List<String> locations = new ArrayList<>();
+    Map<String, String> titleLocations = new LinkedHashMap<>();
     for (JsonNode ann : result0.get("annotations")) {
       if ("title".equals(ann.get("keyword").asString())) {
-        locations.add(ann.get("keywordLocation").asString());
+        titleLocations.put(ann.get("keywordLocation").asString(),
+                           ann.get("instanceLocation").asString());
       }
     }
-    assertTrue(locations.contains("#/title"), locations.toString());
-    assertTrue(locations.contains("#/properties/title/title"),
-               locations.toString());
-    assertTrue(locations.contains("#/properties//title"),
-               locations.toString());
-    assertTrue(locations.contains("#/properties/a%2541/title"),
-               locations.toString());
-    assertTrue(locations.contains("#/properties/a~0b~1c/title"),
-               locations.toString());
-    assertTrue(locations.contains("#/patternProperties/%5Ea/title"),
-               locations.toString());
+    assertEquals("", titleLocations.get("#/title"), titleLocations.toString());
+    assertEquals("/title", titleLocations.get("#/properties/title/title"),
+                 titleLocations.toString());
+    assertEquals("/", titleLocations.get("#/properties//title"),
+                 titleLocations.toString());
+    assertEquals("/a%41", titleLocations.get("#/properties/a%2541/title"),
+                 titleLocations.toString());
+    assertEquals("/a~0b~1c", titleLocations.get("#/properties/a~0b~1c/title"),
+                 titleLocations.toString());
+    assertEquals("/apple", titleLocations.get("#/patternProperties/%5Ea/title"),
+                 titleLocations.toString());
 
     JsonNode idResp = responses.get(3);
     JsonNode idAnns = idResp.get("results").get(0).get("annotations");
     assertEquals(1, idAnns.size());
     assertEquals("https://example.com/root#/title",
                  idAnns.get(0).get("absoluteKeywordLocation").asString());
+    assertEquals("", idAnns.get(0).get("instanceLocation").asString());
     assertFalse(idAnns.get(0).has("keywordLocation"));
 
     JsonNode flagResp = responses.get(4);

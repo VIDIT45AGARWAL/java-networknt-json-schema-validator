@@ -245,20 +245,14 @@ public class BowtieJsonSchemaValidator {
     if (fragment.isEmpty()) {
       return base + "#/" + escapedKeyword;
     }
-    StringBuilder result = new StringBuilder(base).append('#');
-    if (fragment.startsWith("/")) {
-      String[] tokens = fragment.substring(1).split("/", -1);
-      for (String token : tokens) {
-        result.append('/').append(percentEncodeFragmentToken(token));
-      }
-      return result.append('/').append(escapedKeyword).toString();
+    if (!fragment.startsWith("/")) {
+      throw new IllegalArgumentException(
+          "Expected JSON Pointer fragment in schemaLocation: " + sloc);
     }
-    String[] tokens = fragment.split("/", -1);
-    for (int i = 0; i < tokens.length; i++) {
-      if (i > 0) {
-        result.append('/');
-      }
-      result.append(percentEncodeFragmentToken(tokens[i]));
+    StringBuilder result = new StringBuilder(base).append('#');
+    String[] tokens = fragment.substring(1).split("/", -1);
+    for (String token : tokens) {
+      result.append('/').append(percentEncodeFragmentToken(token));
     }
     return result.append('/').append(escapedKeyword).toString();
   }
