@@ -10,8 +10,10 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -190,24 +192,23 @@ class BowtieJsonSchemaValidatorTest {
     assertEquals(1, annResp.get("seq").asInt());
     JsonNode result0 = annResp.get("results").get(0);
     assertTrue(result0.get("valid").asBoolean());
-    Map<String, String> titleLocations = new LinkedHashMap<>();
+    Set<Map.Entry<String, String>> titleLocations = new LinkedHashSet<>();
     for (JsonNode ann : result0.get("annotations")) {
       if ("title".equals(ann.get("keyword").asString())) {
-        titleLocations.put(ann.get("keywordLocation").asString(),
-                           ann.get("instanceLocation").asString());
+        titleLocations.add(Map.entry(ann.get("keywordLocation").asString(),
+                                     ann.get("instanceLocation").asString()));
       }
     }
-    assertEquals("", titleLocations.get("#/title"), titleLocations.toString());
-    assertEquals("/title", titleLocations.get("#/properties/title/title"),
-                 titleLocations.toString());
-    assertEquals("/", titleLocations.get("#/properties//title"),
-                 titleLocations.toString());
-    assertEquals("/a%41", titleLocations.get("#/properties/a%2541/title"),
-                 titleLocations.toString());
-    assertEquals("/a~0b~1c", titleLocations.get("#/properties/a~0b~1c/title"),
-                 titleLocations.toString());
-    assertEquals("/apple", titleLocations.get("#/patternProperties/%5Ea/title"),
-                 titleLocations.toString());
+    Set<Map.Entry<String, String>> expectedTitleLocations = Set.of(
+        Map.entry("#/title", ""),
+        Map.entry("#/properties/title/title", "/title"),
+        Map.entry("#/properties//title", "/"),
+        Map.entry("#/properties/a%2541/title", "/a%41"),
+        Map.entry("#/properties/a~0b~1c/title", "/a~0b~1c"),
+        Map.entry("#/patternProperties/%5Ea/title", "/a%41"),
+        Map.entry("#/patternProperties/%5Ea/title", "/a~0b~1c"),
+        Map.entry("#/patternProperties/%5Ea/title", "/apple"));
+    assertEquals(expectedTitleLocations, titleLocations);
 
     JsonNode idResp = responses.get(3);
     JsonNode idAnns = idResp.get("results").get(0).get("annotations");
